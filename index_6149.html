@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jarvis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800&family=Rajdhani:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--c:#4fd8ff;--d:#1b6dff}
+body{font-family:Rajdhani,system-ui;font-size:19px;color:#dff4ff;max-width:520px;margin:auto;padding:16px;min-height:100vh;
+background:radial-gradient(circle at 50% 180px,#0d2c5c 0,#050a18 340px,#02040b 100%) #02040b;}
+h1,h2,button{font-family:Orbitron,system-ui;text-transform:uppercase;letter-spacing:.18em}
+h1{text-align:center;font-size:26px;font-weight:800;margin:6px 0;text-shadow:0 0 14px var(--c)}
+h2{font-size:13px;color:var(--c);border-bottom:1px solid #1b4a80;padding-bottom:6px}
+.core{position:relative;width:260px;height:260px;margin:8px auto}
+.core i{position:absolute;border-radius:50%;inset:var(--i);border:var(--w) solid transparent;border-top-color:var(--c);border-bottom-color:var(--d);filter:drop-shadow(0 0 6px var(--c));animation:spin var(--t) linear infinite}
+.core i:nth-child(1){--i:10px;--w:2px;--t:14s}
+.core i:nth-child(2){--i:28px;--w:6px;--t:9s;animation-direction:reverse}
+.core i:nth-child(3){--i:50px;--w:2px;--t:6s;border-style:dashed;border-color:var(--c)}
+.core b{position:absolute;inset:72px;border-radius:50%;background:radial-gradient(circle,#e8fbff,#4fd8ff 30%,#1b6dff55 60%,transparent 72%);box-shadow:0 0 35px #1b6dff;animation:breathe 4s ease-in-out infinite}
+.core u{position:absolute;inset:60px;border-radius:50%;border:2px solid var(--c);opacity:0}
+.speaking i{filter:drop-shadow(0 0 14px var(--c));animation-duration:3s}
+.speaking b{animation:breathe .55s ease-in-out infinite;box-shadow:0 0 70px var(--c)}
+.speaking u{animation:wave 1.8s ease-out infinite}
+.speaking u:nth-of-type(2){animation-delay:.6s}.speaking u:nth-of-type(3){animation-delay:1.2s}
+.listening b{animation:breathe 1s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes breathe{50%{transform:scale(1.14)}}
+@keyframes wave{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+button,input{font-size:13px;padding:14px;color:inherit;background:#0a1a36cc;border:1px solid #2a7fd0;box-shadow:inset 0 0 14px #1b6dff55;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+button{cursor:pointer}input{font:600 18px Rajdhani,system-ui;width:100%;box-sizing:border-box;margin:10px 0}
+.row{display:flex;gap:8px}.row button{flex:1}
+#out{white-space:pre-wrap;border-left:3px solid var(--c);background:#08152bcc;padding:14px;min-height:50px}
+ul{padding:0}li{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0;padding:6px 6px 6px 12px;border:1px solid #173a66}
+</style>
+<h1>Jarvis</h1>
+<div class="core" id="core" aria-hidden="true"><i></i><i></i><i></i><u></u><u></u><u></u><b></b></div>
+<div class="row"><button id="talk">Talk</button><button id="brief">Debrief</button></div>
+<div class="row"><button id="key">Set key</button></div>
+<p id="out">Hello. Tap Talk and speak.</p>
+<h2>Tasks</h2>
+<ul id="list"></ul>
+<script>
+const $ = id => document.getElementById(id);
+const mode = m => $("core").className = "core " + m;
+const load = k => { try { return localStorage.getItem(k) } catch { return null } };
+const save = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+let tasks = JSON.parse(load("tasks") || "[]");
+
+function say(t) {
+  $("out").textContent = t;
+  if (window.speechSynthesis) {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t);
+    u.onstart = () => mode("speaking");
+    u.onend = u.onerror = () => mode("");
+    window.current = u;
+    speechSynthesis.speak(u);
+  }
+}
+function show() {
+  save("tasks", JSON.stringify(tasks));
+  $("list").replaceChildren(...tasks.map((t, i) => {
+    const li = document.createElement("li"), s = document.createElement("span"), b = document.createElement("button");
+    s.textContent = t; b.textContent = "Done";
+    b.onclick = () => { tasks.splice(i, 1); show() };
+    li.append(s, b); return li;
+  }));
+}
+function position() {
+  return new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, { timeout: 8000 }));
+}
+async function briefing() {
+  say("One moment.");
+  let weather = "I could not get the weather.";
+  try {
+    const { coords } = await position();
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${coords.latitude.toFixed(2)}&longitude=${coords.longitude.toFixed(2)}&current=temperature_2m&daily=temperature_2m_max,precipitation_probability_max&timezone=auto&forecast_days=1`);
+    const d = await r.json();
+    weather = `It is ${Math.round(d.current.temperature_2m)} degrees, with a high of ${Math.round(d.daily.temperature_2m_max[0])} and a ${d.daily.precipitation_probability_max[0]} percent chance of rain or snow.`;
+  } catch {}
+  say(`Hello Frieda. ${weather} ` + (tasks.length ? `Your tasks are: ${tasks.join(", ")}.` : "You have no tasks."));
+}
+async function ask(q) {
+  const key = load("key");
+  if (!key) return say("Please tap Set key first.");
+  say("Thinking.");
+  try {
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: "You are Jarvis, a friendly personal assistant. Answer briefly in plain text." }] },
+        contents: [{ parts: [{ text: q }] }]
+      })
+    });
+    const d = await r.json();
+    if (!r.ok) return say("Error: " + d.error.message);
+    say(d.candidates[0].content.parts.map(p => p.text || "").join(""));
+  } catch { say("I could not reach the AI.") }
+}
+function handle(q) {
+  q = q.trim();
+  if (!q) return;
+  const add = q.match(/^add (.+)/i);
+  if (add) { tasks.push(add[1]); show(); return say("Added " + add[1]) }
+  if (/de-?brief|briefing|wake up/i.test(q)) return briefing();
+  ask(q);
+}
+$("brief").onclick = briefing;
+$("key").onclick = () => {
+  const k = prompt("Paste your Gemini key. It is stored only in this browser.");
+  if (k) { save("key", k.trim()); say("Key saved.") }
+};
+$("talk").onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return say("This browser cannot listen. Please use Chrome.");
+  const rec = new SR();
+  rec.lang = "en-US";
+  rec.onresult = e => handle(e.results[0][0].transcript);
+  rec.onerror = () => say("I did not catch that.");
+  speechSynthesis.cancel();
+  rec.onstart = () => mode("listening");
+  rec.onend = () => { if ($("core").classList.contains("listening")) mode("") };
+  rec.start();
+};
+show();
+</script>
+</html>
