@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Jarvis</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800&family=Oxanium:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--c:#4fd8ff;--d:#1b6dff;--l:#2a7fd055}
+*{box-sizing:border-box}
+body{margin:0;padding:18px;color:#8fd4f5;font:400 17px Oxanium,Orbitron,system-ui;min-height:100vh;background-color:#030814;
+background-image:linear-gradient(#3aa0ff12 1px,transparent 1px),linear-gradient(90deg,#3aa0ff12 1px,transparent 1px),linear-gradient(#3aa0ff1f 1px,transparent 1px),linear-gradient(90deg,#3aa0ff1f 1px,transparent 1px),radial-gradient(circle at 50% 30%,#0c2a55,#030814 70%);
+background-size:24px 24px,24px 24px,120px 120px,120px 120px,100% 100%;background-attachment:fixed}
+main{display:grid;gap:26px;grid-template-columns:1fr;max-width:1300px;margin:auto}
+@media(min-width:700px){main{grid-template-columns:270px 1fr}main>section:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:0 22px;align-content:start}}
+@media(min-width:1000px){main{grid-template-columns:280px 1fr 290px;gap:24px}main>section:last-child{grid-column:auto;display:block}}
+h2,button,.o{font-family:Orbitron,system-ui;text-transform:uppercase;letter-spacing:.16em}
+h2{font-size:12px;color:var(--c);margin:22px 0 8px;border-bottom:1px solid var(--l);padding-bottom:5px}
+button{background:none;border:0;color:var(--c);font-size:13px;padding:10px 14px;cursor:pointer;text-shadow:0 0 10px var(--c)}
+#key{position:fixed;right:10px;bottom:8px;font-size:9px;opacity:.6}
+.ring{display:block;width:250px;height:250px;margin:auto}
+.ring g{transform-origin:0 0;animation:spin 20s linear infinite;fill:none;stroke:var(--c)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.glow{filter:drop-shadow(0 0 6px var(--c))}
+#orb{transform-origin:0 0;animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.1)}}
+.speaking g{animation-duration:5s}.speaking #orb,.listening #orb{animation-duration:.6s}
+#wave{width:100%;height:56px}
+.big{font:800 46px Orbitron,system-ui;text-align:center;text-shadow:0 0 18px var(--d)}
+.c{text-align:center}
+ul{list-style:none;margin:0;padding:0}li{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #1b4a8033}
+li button{font-size:10px;padding:4px}
+#globe{display:block;margin:4px auto;width:100%;max-width:280px;aspect-ratio:1}
+input{background:none;border:0;border-bottom:1px solid var(--l);color:inherit;font:inherit;color-scheme:dark}
+#out{min-height:56px;text-align:center;white-space:pre-wrap;font-size:21px}
+.dim{opacity:.6}
+</style>
+<main>
+<section>
+<svg class="ring glow" id="core" viewBox="-130 -130 260 260" aria-hidden="true">
+<defs><radialGradient id="rg"><stop offset="0" stop-color="#c4efff"/><stop offset=".35" stop-color="#4fd8ff"/><stop offset="1" stop-color="#1b6dff" stop-opacity="0"/></radialGradient></defs>
+<g><circle r="124" stroke-width="1" stroke-dasharray="1 6"/><circle r="116" stroke-width="3" stroke-dasharray="140 60 20 60"/></g>
+<g style="animation-direction:reverse"><circle r="103" stroke-width="8" stroke-dasharray="2 4" opacity=".6"/><circle r="91" stroke-width="1"/></g>
+<g style="animation-duration:11s"><circle r="80" stroke-width="5" stroke-dasharray="90 40 10 40" stroke="#1b6dff"/><path d="M0-72 62 36-62 36Z M0 72-62-36 62-36Z" stroke-width=".7" opacity=".5"/></g>
+<g style="animation-duration:7s;animation-direction:reverse"><circle r="58" stroke-width="2" stroke-dasharray="6 5"/></g>
+<circle id="orb" r="46" fill="url(#rg)"/>
+</svg>
+<canvas id="wave" width="580" height="112" aria-hidden="true"></canvas>
+<h2>Location</h2><div id="coords" class="dim">Locating...</div>
+<h2>Weather</h2><div id="weather" class="dim">Waiting for location</div>
+<h2>Globe</h2><canvas id="globe" width="440" height="440"></canvas>
+</section>
+<section>
+<div class="c o" id="date"></div><div class="big" id="clock"></div>
+<p id="out">Good to see you, Frieda.</p>
+<div class="c"><button id="talk">Talk</button><button id="brief">Debrief</button></div>
+<h2>Today's schedule</h2><div class="dim">Google Calendar not connected yet. Events, F1 races and workouts will appear here with their times.</div>
+<h2>Tasks</h2><ul id="tasks"></ul><div class="dim">Say "add ..." to create one. Google Tasks not connected yet.</div>
+</section>
+<section>
+<div><h2>Control center</h2><ul id="status"></ul>
+</div><div><h2>Rest cycle</h2>
+<ul><li>Wake up <input type="time" id="wake"></li><li>Bedtime <input type="time" id="bed"></li></ul>
+</div><div><h2>Memory</h2><ul id="memory"></ul><div class="dim">Saved on this iPad. Sent to Google's AI with your questions.</div>
+</div>
+</section>
+</main>
+<button id="key">Set key</button>
+<script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const load = k => { try { return localStorage.getItem(k) } catch { return null } };
+const save = (k, v) => { try { localStorage.setItem(k, v) } catch {} };
+const read = k => { try { return JSON.parse(load(k)) || [] } catch { return [] } };
+let tasks = read("tasks"), memory = read("memory"), here = null, weather = "", ai = "Not tested", mode = "";
+
+function setMode(m) { mode = m; $("core").setAttribute("class", "ring glow " + m) }
+function say(t) {
+  $("out").textContent = t;
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t); u.lang = "en-US";
+  const v = speechSynthesis.getVoices().find(v => /^en[-_](US|GB)/i.test(v.lang));
+  if (v) u.voice = v;
+  u.onstart = () => setMode("speaking");
+  u.onend = u.onerror = () => setMode("");
+  window.current = u;
+  speechSynthesis.speak(u);
+}
+function unlock() { if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(" ")) }
+function list(id, items, key, label) {
+  save(key, JSON.stringify(items));
+  $(id).replaceChildren(...items.map((t, i) => {
+    const li = document.createElement("li"), s = document.createElement("span"), b = document.createElement("button");
+    s.textContent = t; b.textContent = label;
+    b.onclick = () => { items.splice(i, 1); list(id, items, key, label); status() };
+    li.append(s, b); return li;
+  }));
+}
+function status() {
+  const rows = [["Jarvis", "Online"], ["Internet", navigator.onLine ? "Online" : "Offline"], ["Google", "Not connected"],
+    ["AI", load("key") ? ai : "No key"], ["Memories stored", memory.length]];
+  $("status").replaceChildren(...rows.map(([a, b]) => {
+    const li = document.createElement("li"), x = document.createElement("span"), y = document.createElement("span");
+    x.textContent = a; y.textContent = b; li.append(x, y); return li;
+  }));
+}
+function tick() {
+  const n = new Date();
+  $("date").textContent = n.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  $("clock").textContent = n.toLocaleTimeString("en-GB");
+}
+function locate() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(async ({ coords: c }) => {
+    here = [c.longitude, c.latitude];
+    $("coords").textContent = `LAT ${c.latitude.toFixed(4)}   LON ${c.longitude.toFixed(4)}`;
+    try {
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.latitude.toFixed(2)}&longitude=${c.longitude.toFixed(2)}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1`);
+      const d = await r.json(), w = d.current, f = d.daily;
+      weather = `${Math.round(w.temperature_2m)}°C, feels like ${Math.round(w.apparent_temperature)}°C. High ${Math.round(f.temperature_2m_max[0])}°, low ${Math.round(f.temperature_2m_min[0])}°. Wind ${Math.round(w.wind_speed_10m)} km/h. Humidity ${w.relative_humidity_2m}%. Rain or snow ${f.precipitation_probability_max[0]}%.`;
+      $("weather").textContent = weather;
+    } catch { $("weather").textContent = "Weather unavailable" }
+  }, () => { $("coords").textContent = "Location not allowed" }, { timeout: 10000 });
+}
+function briefing() {
+  say([`Hello Frieda. It is ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}.`,
+    weather || "I don't have the weather yet.",
+    tasks.length ? `Your tasks are: ${tasks.join(", ")}.` : "You have no tasks.",
+    "Your calendar is not connected yet.",
+    $("wake").value && `Your wake up time is ${$("wake").value}.`,
+    $("bed").value && `Your bedtime is ${$("bed").value}.`].filter(Boolean).join(" "));
+}
+async function ask(q) {
+  const key = load("key");
+  if (!key) return say("Please tap Set key first.");
+  $("out").textContent = "Thinking...";
+  const system = `You are Jarvis, Frieda's household assistant. Answer briefly in plain text.
+Now: ${new Date().toString()}. Tasks: ${tasks.join("; ") || "none"}. Weather: ${weather || "unknown"}.
+Known about her: ${memory.join("; ") || "nothing"}.
+If her message contains a new lasting fact about her or her household, add a final line "MEMORY: <fact>". Never save passwords, keys, health, money or other sensitive details.`;
+  try {
+    let r;
+    for (let n = 0; n < 3; n++) {
+      r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent", {
+        method: "POST", signal: AbortSignal.timeout(20000),
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ parts: [{ text: q }] }] })
+      });
+      if (r.status !== 503) break;
+      await new Promise(ok => setTimeout(ok, 3000));
+    }
+    const d = await r.json();
+    if (!r.ok) { ai = "Error"; status(); return say("Error: " + d.error.message) }
+    let text = d.candidates[0].content.parts.map(p => p.text || "").join("");
+    text = text.replace(/^MEMORY:\s*(.+)$/gm, (_, f) => { if (!memory.includes(f)) memory.push(f); return "" }).trim();
+    ai = "Online"; list("memory", memory, "memory", "Forget"); status();
+    say(text || "Noted.");
+  } catch { ai = "Unreachable"; status(); say("I could not reach the AI. Please try again.") }
+}
+function handle(q) {
+  const add = q.trim().match(/^add (.+?)[.!]?$/i);
+  if (add) { tasks.push(add[1]); list("tasks", tasks, "tasks", "Done"); return say("Added " + add[1]) }
+  if (/de-?brief|briefing/i.test(q)) return briefing();
+  ask(q);
+}
+$("brief").onclick = () => { unlock(); briefing() };
+$("talk").onclick = () => {
+  unlock();
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return say("This browser cannot listen. Please open me in Safari.");
+  const rec = new SR();
+  rec.lang = "en-US";
+  rec.onstart = () => { setMode("listening"); $("out").textContent = "Listening..." };
+  rec.onresult = e => handle(e.results[0][0].transcript);
+  rec.onerror = () => say("I did not catch that.");
+  rec.onend = () => { if (mode === "listening") setMode("") };
+  speechSynthesis.cancel();
+  rec.start();
+};
+$("key").onclick = () => {
+  const k = prompt("Paste your Gemini key. It is stored only on this device.");
+  if (k) { save("key", k.trim()); status(); say("Key saved.") }
+};
+for (const id of ["wake", "bed"]) { $(id).value = load(id) || ""; $(id).onchange = () => save(id, $(id).value) }
+
+const wave = $("wave").getContext("2d"), globe = $("globe").getContext("2d");
+let land = null;
+fetch("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json").then(r => r.json())
+  .then(w => { land = topojson.feature(w, w.objects.countries) }).catch(() => {});
+function frame(t) {
+  wave.clearRect(0, 0, 580, 112); wave.fillStyle = "#4fd8ff";
+  const amp = mode === "speaking" ? 50 : mode === "listening" ? 20 : 3;
+  for (let i = 0; i < 58; i++) {
+    const h = 3 + amp * Math.abs(Math.sin(t / 130 + i * .7) * Math.sin(t / 310 + i * .23)) * Math.sin(Math.PI * (i + .5) / 58) * 1.8;
+    wave.fillRect(i * 10 + 2, 56 - h / 2, 4, h);
+  }
+  if (window.d3) {
+    const p = d3.geoOrthographic().scale(170).translate([220, 220]).rotate([-t / 110, -22]), path = d3.geoPath(p, globe);
+    globe.clearRect(0, 0, 440, 440);
+    const halo = globe.createRadialGradient(220, 220, 160, 220, 220, 212);
+    halo.addColorStop(0, "#4fd8ff66"); halo.addColorStop(1, "#4fd8ff00");
+    globe.fillStyle = halo; globe.beginPath(); globe.arc(220, 220, 212, 0, 7); globe.fill();
+    const sea = globe.createRadialGradient(160, 150, 10, 220, 220, 170);
+    sea.addColorStop(0, "#12427a"); sea.addColorStop(1, "#030d24");
+    const draw = (o, stroke, fill, width = 1) => { globe.beginPath(); path(o); if (fill) { globe.fillStyle = fill; globe.fill() } globe.strokeStyle = stroke; globe.lineWidth = width; globe.stroke() };
+    draw({ type: "Sphere" }, "#4fd8ff", sea, 2);
+    draw(d3.geoGraticule().step([15, 15])(), "#4fd8ff40");
+    if (land) draw(land, "#7fe6ff", "#2a9dff55", 1.3);
+    // tilted orbit with a satellite
+    globe.strokeStyle = "#4fd8ff70"; globe.lineWidth = 1.5; globe.setLineDash([3, 7]);
+    globe.beginPath(); globe.ellipse(220, 220, 208, 62, -.35, 0, 7); globe.stroke(); globe.setLineDash([]);
+    const q = t / 1400, ex = 208 * Math.cos(q), ey = 62 * Math.sin(q);
+    globe.fillStyle = "#9fe9ff"; globe.beginPath();
+    globe.arc(220 + ex * Math.cos(-.35) - ey * Math.sin(-.35), 220 + ex * Math.sin(-.35) + ey * Math.cos(-.35), 5, 0, 7); globe.fill();
+    if (here && d3.geoDistance(here, p.invert([220, 220])) < 1.5) {
+      const [x, y] = p(here), k = (t % 1600) / 1600;
+      globe.strokeStyle = `rgba(255,150,40,${1 - k})`; globe.lineWidth = 3;
+      globe.beginPath(); globe.arc(x, y, 8 + 30 * k, 0, 7); globe.stroke();
+      globe.shadowColor = "#ff9a1f"; globe.shadowBlur = 30; globe.fillStyle = "#ffc43d";
+      globe.beginPath(); globe.arc(x, y, 8, 0, 7); globe.fill(); globe.shadowBlur = 0;
+    }
+  }
+  requestAnimationFrame(frame);
+}
+addEventListener("online", status); addEventListener("offline", status);
+list("tasks", tasks, "tasks", "Done"); list("memory", memory, "memory", "Forget");
+status(); tick(); setInterval(tick, 1000); locate(); setInterval(locate, 900000); requestAnimationFrame(frame);
+</script>
+</html>
