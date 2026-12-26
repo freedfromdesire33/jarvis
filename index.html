@@ -237,6 +237,7 @@ If her message contains a new lasting fact about her or her household, add a fin
     const d = await r.json();
     if (!r.ok) { ai = "Error"; status(); return say("Error: " + d.error.message) }
     let text = d.candidates[0].content.parts.map(p => p.text || "").join("");
+       const wanted = [...text.matchAll(/^TASK:\s*(.+)$/gm)]; if (wanted.length) { for (const m of wanted) await addTask(m[1].trim()); ai = "Online"; status(); return }
     text = text.replace(/^MEMORY:\s*(.+)$/gm, (_, f) => { if (!memory.includes(f)) memory.push(f); return "" }).trim();
     ai = "Online"; list("memory", memory, "memory", "Forget"); status();
     say(text || "Noted.");
