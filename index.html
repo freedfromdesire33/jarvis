@@ -159,7 +159,7 @@ If her message contains a new lasting fact about her or her household, add a fin
     text = text.replace(/^MEMORY:\s*(.+)$/gm, (_, f) => { if (!memory.includes(f)) memory.push(f); return "" }).trim();
     ai = "Online"; list("memory", memory, "memory", "Forget"); status();
     say(text || "Noted.");
-  } catch { ai = "Unreachable"; status(); say("I could not reach the AI. Please try again.") }
+    } catch (e) { ai = "Unreachable"; status(); say("AI problem: " + e.name + ". " + e.message) }
 }
 function handle(q) {
   const add = q.trim().match(/^add (.+?)[.!]?$/i);
