@@ -145,7 +145,7 @@ If her message contains a new lasting fact about her or her household, add a fin
   try {
     let r;
     for (let n = 0; n < 3; n++) {
-      r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent", {
+      r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent", {
         method: "POST", signal: AbortSignal.timeout(20000),
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ parts: [{ text: q }] }] })
