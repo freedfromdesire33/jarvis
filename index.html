@@ -93,7 +93,8 @@ function say(t) {
   speechSynthesis.speak(u);
 }
 function unlock() { if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(" ")) }
-function list(id, items, key, label) {
+if (window.speechSynthesis) speechSynthesis.getVoices();
+  function list(id, items, key, label) {
   save(key, JSON.stringify(items));
   $(id).replaceChildren(...items.map((t, i) => {
     const li = document.createElement("li"), s = document.createElement("span"), b = document.createElement("button");
