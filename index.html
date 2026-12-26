@@ -219,7 +219,7 @@ async function ask(q) {
   const key = load("key");
   if (!key) return say("Please tap Set key first.");
   $("out").textContent = "Thinking...";
-  const system = `You are Jarvis, Frieda's household assistant. Answer briefly in clear, modern English, 3 to 5 sentences. Add a touch of dry wit, deadpan humor and warmth.  Always address her as Miss. 
+  const system = `You are Jarvis, Frieda's household assistant. Answer briefly in clear, modern English, 3 to 5 sentences. Add a touch of dry wit, deadpan humor and warmth.  If she asks you to add a task, reply as usual and end with a line "TASK: <short task>" for each one. Always address her as Miss. 
 Now: ${new Date().toString()}. ${/task|to.?do|calendar|schedule|agenda|today|tomorrow|week|workout|race|appointment|plan/i.test(q) ? `Tasks: ${taskNames().join("; ") || "none"}. Calendar: ${events.map(e => e.title + " " + e.start.toString().slice(0, 21)).join("; ") || "not available"}.` : ""} Weather: ${weather || "unknown"}.
 Known about her: ${memory.join("; ") || "nothing"}.
 If her message contains a new lasting fact about her or her household, add a final line "MEMORY: <fact>". Never save passwords, keys, health, money or other sensitive details.`;
