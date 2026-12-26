@@ -18,7 +18,7 @@ main{display:grid;gap:26px;grid-template-columns:1fr;max-width:1300px;margin:aut
 h2,button,.o{font-family:Orbitron,system-ui;text-transform:uppercase;letter-spacing:.16em}
 h2{font-size:12px;color:var(--c);margin:22px 0 8px;border-bottom:1px solid var(--l);padding-bottom:5px}
 button{background:none;border:0;color:var(--c);font-size:13px;padding:10px 14px;cursor:pointer;text-shadow:0 0 10px var(--c)}
-#key{position:fixed;right:10px;bottom:8px;font-size:9px;opacity:.6}
+#corner{position:fixed;right:10px;bottom:8px}#corner button{font-size:9px;opacity:.7}
 .ring{display:block;width:250px;height:250px;margin:auto}
 .ring g{transform-origin:0 0;animation:spin 20s linear infinite;fill:none;stroke:var(--c)}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -55,8 +55,9 @@ input{background:none;border:0;border-bottom:1px solid var(--l);color:inherit;fo
 <div class="c o" id="date"></div><div class="big" id="clock"></div>
 <p id="out">Good to see you, Frieda.</p>
 <div class="c"><button id="talk">Talk</button><button id="brief">Debrief</button></div>
-<h2>Today's schedule</h2><div class="dim">Google Calendar not connected yet. Events, F1 races and workouts will appear here with their times.</div>
-<h2>Tasks</h2><ul id="tasks"></ul><div class="dim">Say "add ..." to create one. Google Tasks not connected yet.</div>
+<h2>Today's schedule</h2><ul id="today"></ul>
+<h2>Coming up</h2><ul id="soon"></ul>
+<h2>Tasks</h2><ul id="tasks"></ul><div class="dim" id="taskhint">Say "add ..." to create one.</div>
 </section>
 <section>
 <div><h2>Control center</h2><ul id="status"></ul>
@@ -66,7 +67,8 @@ input{background:none;border:0;border-bottom:1px solid var(--l);color:inherit;fo
 </div>
 </section>
 </main>
-<button id="key">Set key</button>
+<div id="corner"><button id="google">Connect Google</button><button id="key">Set key</button></div>
+<script src="https://accounts.google.com/gsi/client" async></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
@@ -100,8 +102,85 @@ function list(id, items, key, label) {
     li.append(s, b); return li;
   }));
 }
+// Google Calendar and Tasks
+const TASKS = "https://tasks.googleapis.com/tasks/v1/lists/@default/tasks", CAL = "https://www.googleapis.com/calendar/v3";
+let token = null, gtasks = [], events = [];
+try { const t = JSON.parse(sessionStorage.getItem("g")); if (t && t.until > Date.now()) token = t.value } catch {}
+
+async function api(url, options = {}) {
+  const r = await fetch(url, { ...options, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" } });
+  if (r.status === 401) { token = null; status(); throw new Error("Please tap Connect Google again.") }
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error.message);
+  return d;
+}
+function connect() {
+  let id = load("gid");
+  if (!id) {
+    id = (prompt("Paste your Google Client ID (ends in .apps.googleusercontent.com)") || "").trim();
+    if (!id.endsWith(".apps.googleusercontent.com")) return say("That does not look like a Client ID.");
+    save("gid", id);
+  }
+  if (!window.google) return say("Google sign in has not loaded yet. Please try again.");
+  google.accounts.oauth2.initTokenClient({
+    client_id: id,
+    scope: "https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/tasks",
+    callback: r => {
+      if (r.error) return say("Google problem: " + r.error);
+      token = r.access_token;
+      try { sessionStorage.setItem("g", JSON.stringify({ value: token, until: Date.now() + (r.expires_in - 60) * 1000 })) } catch {}
+      sync(true);
+    },
+    error_callback: e => say("Google sign in problem: " + e.type)
+  }).requestAccessToken();
+}
+async function sync(announce) {
+  if (!token) return;
+  try {
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    const end = new Date(start); end.setDate(end.getDate() + 8);
+    const query = new URLSearchParams({ timeMin: start.toISOString(), timeMax: end.toISOString(), singleEvents: "true", orderBy: "startTime", maxResults: "100" });
+    const calendars = (await api(CAL + "/users/me/calendarList")).items.filter(c => c.selected || c.primary);
+    const found = await Promise.all(calendars.map(c => api(`${CAL}/calendars/${encodeURIComponent(c.id)}/events?${query}`).then(d => d.items).catch(() => [])));
+    const when = x => new Date(x.dateTime || x.date + "T00:00:00");
+    events = found.flat().filter(e => e.start).map(e => ({ title: e.summary || "Busy", start: when(e.start), end: when(e.end), allDay: !e.start.dateTime })).sort((a, b) => a.start - b.start);
+    gtasks = (await api(TASKS + "?showCompleted=false&maxResults=100")).items || [];
+    showEvents(); showTasks(); status();
+    if (announce) say("Google is connected.");
+  } catch (e) { say("Google problem: " + e.message) }
+}
+const clock = d => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const onToday = () => { const a = new Date(); a.setHours(0, 0, 0, 0); const b = new Date(a); b.setDate(b.getDate() + 1); return events.filter(e => e.start < b && e.end > a) };
+const later = () => { const b = new Date(); b.setHours(24, 0, 0, 0); return events.filter(e => e.start >= b) };
+function row(text, right) {
+  const li = document.createElement("li"), x = document.createElement("span"), y = document.createElement("span");
+  x.textContent = text; y.textContent = right; li.append(x, y); return li;
+}
+function showEvents() {
+  const now = new Date();
+  const fill = (id, items, label, empty) => $(id).replaceChildren(...(items.length ? items.map(label) : [row(token || events.length ? empty : "Tap Connect Google", "")]));
+  fill("today", onToday(), e => row(e.title, (e.allDay ? "All day" : clock(e.start) + " - " + clock(e.end)) + (!e.allDay && e.start <= now && e.end > now ? " NOW" : "")), "Nothing scheduled today");
+  fill("soon", later().slice(0, 8), e => row(e.title, e.start.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + (e.allDay ? "" : " " + clock(e.start))), "Nothing in the next 7 days");
+}
+const taskNames = () => token ? gtasks.map(t => t.title) : tasks;
+function showTasks() {
+  $("taskhint").textContent = token ? 'Google Tasks, list "My Tasks". Say "add ..." to create one.' : 'Say "add ..." to create one. Saved on this device only until you connect Google.';
+  if (!token) return list("tasks", tasks, "tasks", "Done");
+  $("tasks").replaceChildren(...gtasks.map(t => {
+    const li = row(t.title, ""), b = document.createElement("button");
+    b.textContent = "Done";
+    b.onclick = async () => { try { await api(`${TASKS}/${t.id}`, { method: "PATCH", body: '{"status":"completed"}' }); await sync() } catch (e) { say("Google problem: " + e.message) } };
+    li.lastChild.replaceWith(b); return li;
+  }));
+}
+async function addTask(title) {
+  if (!token) { tasks.push(title); showTasks(); return say("Added " + title + " on this device.") }
+  try { await api(TASKS, { method: "POST", body: JSON.stringify({ title }) }); await sync(); say("Added " + title + " to Google Tasks.") }
+  catch (e) { say("Google problem: " + e.message) }
+}
+
 function status() {
-  const rows = [["Jarvis", "Online"], ["Internet", navigator.onLine ? "Online" : "Offline"], ["Google", "Not connected"],
+  const rows = [["Jarvis", "Online"], ["Internet", navigator.onLine ? "Online" : "Offline"], ["Google", token ? "Connected" : "Not connected"],
     ["AI", load("key") ? ai : "No key"], ["Memories stored", memory.length]];
   $("status").replaceChildren(...rows.map(([a, b]) => {
     const li = document.createElement("li"), x = document.createElement("span"), y = document.createElement("span");
@@ -129,8 +208,9 @@ function locate() {
 function briefing() {
   say([`Hello Frieda. It is ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}.`,
     weather || "I don't have the weather yet.",
-    tasks.length ? `Your tasks are: ${tasks.join(", ")}.` : "You have no tasks.",
-    "Your calendar is not connected yet.",
+    taskNames().length ? `Your tasks are: ${taskNames().join(", ")}.` : "You have no tasks.",
+    !token ? "Google is not connected." : onToday().length ? `Today you have: ${onToday().map(e => e.title + (e.allDay ? "" : " at " + clock(e.start))).join(", ")}.` : "Nothing is on your calendar today.",
+    token && later().length && `Next up: ${later()[0].title} on ${later()[0].start.toLocaleDateString("en-GB", { weekday: "long" })}.`,
     $("wake").value && `Your wake up time is ${$("wake").value}.`,
     $("bed").value && `Your bedtime is ${$("bed").value}.`].filter(Boolean).join(" "));
 }
@@ -139,7 +219,7 @@ async function ask(q) {
   if (!key) return say("Please tap Set key first.");
   $("out").textContent = "Thinking...";
   const system = `You are Jarvis, Frieda's household assistant. Answer briefly in plain text.
-Now: ${new Date().toString()}. Tasks: ${tasks.join("; ") || "none"}. Weather: ${weather || "unknown"}.
+Now: ${new Date().toString()}. ${/task|to.?do|calendar|schedule|agenda|today|tomorrow|week|workout|race|appointment|plan/i.test(q) ? `Tasks: ${taskNames().join("; ") || "none"}. Calendar: ${events.map(e => e.title + " " + e.start.toString().slice(0, 21)).join("; ") || "not available"}.` : ""} Weather: ${weather || "unknown"}.
 Known about her: ${memory.join("; ") || "nothing"}.
 If her message contains a new lasting fact about her or her household, add a final line "MEMORY: <fact>". Never save passwords, keys, health, money or other sensitive details.`;
   try {
@@ -159,14 +239,15 @@ If her message contains a new lasting fact about her or her household, add a fin
     text = text.replace(/^MEMORY:\s*(.+)$/gm, (_, f) => { if (!memory.includes(f)) memory.push(f); return "" }).trim();
     ai = "Online"; list("memory", memory, "memory", "Forget"); status();
     say(text || "Noted.");
-    } catch (e) { ai = "Unreachable"; status(); say("AI problem: " + e.name + ". " + e.message) }
+  } catch (e) { ai = "Unreachable"; status(); say("AI problem: " + e.name + ". " + e.message) }
 }
 function handle(q) {
   const add = q.trim().match(/^add (.+?)[.!]?$/i);
-  if (add) { tasks.push(add[1]); list("tasks", tasks, "tasks", "Done"); return say("Added " + add[1]) }
+  if (add) return addTask(add[1]);
   if (/de-?brief|briefing/i.test(q)) return briefing();
   ask(q);
 }
+$("google").onclick = () => { unlock(); connect() };
 $("brief").onclick = () => { unlock(); briefing() };
 $("talk").onclick = () => {
   unlock();
@@ -227,7 +308,7 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 addEventListener("online", status); addEventListener("offline", status);
-list("tasks", tasks, "tasks", "Done"); list("memory", memory, "memory", "Forget");
+showTasks(); showEvents(); sync(); setInterval(() => { sync(); showEvents() }, 300000); list("memory", memory, "memory", "Forget");
 status(); tick(); setInterval(tick, 1000); locate(); setInterval(locate, 900000); requestAnimationFrame(frame);
 </script>
 </html>
