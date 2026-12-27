@@ -191,7 +191,6 @@ function agree(question) { say(question + " Say confirm or cancel, miss."); retu
   if (!token) return say("Please tap Connect Google first, then ask me again.");
     const clash = events.filter(e => !e.allDay && e.start < new Date(+start + mins * 60000) && e.end > start).map(e => e.title).join(", ");
   const note = clash ? `Miss, you already have ${clash} at that time. ` : "";
-  if (note) { say(note); await new Promise(ok => { window.current.addEventListener("end", ok); setTimeout(ok, 9000) }) }
   if (!await agree(`${note}Add "${title}" on ${start.toLocaleString("en-GB")} for ${mins} minutes?`)) return say("Very well, I have not added it.");
   try {
     await api(CAL + "/calendars/primary/events", { method: "POST", body: JSON.stringify({ summary: title, start: { dateTime: start.toISOString() }, end: { dateTime: new Date(+start + mins * 60000).toISOString() } }) });
