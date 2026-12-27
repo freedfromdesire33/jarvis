@@ -125,7 +125,7 @@ function connect() {
   if (!window.google) return say("Google sign in has not loaded yet. Please try again.");
   google.accounts.oauth2.initTokenClient({
     client_id: id,
-    scope: "https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/tasks",
+    scope: "https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/tasks https://www.googleapis.com/auth/calendar.events",
     callback: r => {
       if (r.error) return say("Google problem: " + r.error);
       token = r.access_token;
