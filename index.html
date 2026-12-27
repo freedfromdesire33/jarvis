@@ -185,6 +185,8 @@ async function deleteEvent(words, day) {
     await sync(); say(`I have removed ${e.title} from your calendar, miss.`);
   } catch (x) { say("Google problem: " + x.message) }
 }
+  let pending = null;
+function agree(question) { say(question + " Say confirm or cancel, miss."); return new Promise(ok => pending = ok) }
   async function addEvent(title, start, mins) {
   if (!token) return say("Please tap Connect Google first, then ask me again.");
     const clash = events.filter(e => !e.allDay && e.start < new Date(+start + mins * 60000) && e.end > start).map(e => e.title).join(", ");
