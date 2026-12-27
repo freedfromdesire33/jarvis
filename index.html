@@ -254,7 +254,7 @@ If her message contains a new lasting fact about her or her household, add a fin
 }
 function handle(q) {
   const add = q.trim().match(/^add (.+?)[.!]?$/i);
-  if (add) return addTask(add[1]);
+    if (add && !/calendar|schedule|appointment|\d/i.test(add[1])) return addTask(add[1]);
     const mem = q.trim().match(/^(?:(?:can|could) you |please )?(?:remember|memori[sz]e)(?: that)? (.+)/i); if (mem) { memory.push(mem[1]); list("memory", memory, "memory", "Forget"); status(); return say("Committed to memory, miss: " + mem[1]) }
   if (/de-?brief|briefing/i.test(q)) return briefing();
   ask(q);
