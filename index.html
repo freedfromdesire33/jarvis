@@ -259,7 +259,8 @@ If her message contains a new lasting fact about her or her household, add a fin
     const d = await r.json();
     if (!r.ok) { ai = "Error"; status(); return say("Error: " + d.error.message) }
     let text = d.candidates[0].content.parts.map(p => p.text || "").join("");
-        const ev = text.match(/EVENT\W*:\s*([^|\n]+)\|\s*(\d{4}-\d\d-\d\dT\d\d:\d\d)\s*\|\s*(\d+)/); if (ev) { ai = "Online"; status(); return addEvent(ev[1].trim(), new Date(ev[2]), +ev[3]) }
+           const del = text.match(/DELETE\W*:\s*([^|\n]+)\|\s*(\d{4}-\d\d-\d\d|any)/); if (del) { ai = "Online"; status(); return deleteEvent(del[1].trim(), del[2]) }
+    const ev = text.match(/EVENT\W*:\s*([^|\n]+)\|\s*(\d{4}-\d\d-\d\dT\d\d:\d\d)\s*\|\s*(\d+)/); if (ev) { ai = "Online"; status(); return addEvent(ev[1].trim(), new Date(ev[2]), +ev[3]) }
            const wanted = [...text.matchAll(/TASK\W*:\W*([^\n"*`]+)/g)]; if (wanted.length) { const reply = text.replace(/\W*TASK\W*:.*|^MEMORY:.*/g, "").trim(); for (const m of wanted) await addTask(m[1].trim()); ai = "Online"; status(); return say(reply + " " + $("out").textContent) }
     text = text.replace(/^MEMORY:\s*(.+)$/gm, (_, f) => { if (!memory.includes(f)) memory.push(f); return "" }).trim();
     ai = "Online"; list("memory", memory, "memory", "Forget"); status();
