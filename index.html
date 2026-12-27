@@ -273,6 +273,7 @@ If her message contains a new lasting fact about her or her household, add a fin
   } catch (e) { ai = "Unreachable"; status(); say("AI problem: " + e.name + ". " + e.message) }
 }
 function handle(q) {
+    if (pending) { const no = /\b(cancel|no|don't|stop)\b/i.test(q), yes = /\b(confirm|yes|go ahead)\b/i.test(q); if (!yes && !no) return say("Please say confirm or cancel, miss."); const p = pending; pending = null; return p(yes && !no) }
   const add = q.trim().match(/^add (.+?)[.!]?$/i);
     if (add && !/calendar|schedule|appointment|\d/i.test(add[1])) return addTask(add[1]);
     const mem = q.trim().match(/^(?:(?:can|could) you |please )?(?:remember|memori[sz]e)(?: that)? (.+)/i); if (mem) { memory.push(mem[1]); list("memory", memory, "memory", "Forget"); status(); return say("Committed to memory, miss: " + mem[1]) }
