@@ -174,7 +174,15 @@ function showTasks() {
     li.lastChild.replaceWith(b); return li;
   }));
 }
-async function addTask(title) {
+async function addEvent(title, start, mins) {
+  if (!token) return say("Please tap Connect Google first, then ask me again.");
+  if (!confirm(`Add "${title}" on ${start.toLocaleString("en-GB")} for ${mins} minutes?`)) return say("Very well, I have not added it.");
+  try {
+    await api(CAL + "/calendars/primary/events", { method: "POST", body: JSON.stringify({ summary: title, start: { dateTime: start.toISOString() }, end: { dateTime: new Date(+start + mins * 60000).toISOString() } }) });
+    await sync(); say(`I have added ${title} to your calendar, ma'am.`);
+  } catch (e) { say("Google problem: " + e.message) }
+}
+  async function addTask(title) {
   if (!token) { tasks.push(title); showTasks(); return say("Added " + title + " on this device.") }
   try { await api(TASKS, { method: "POST", body: JSON.stringify({ title }) }); await sync(); say("Added " + title + " to Google Tasks.") }
   catch (e) { say("Google problem: " + e.message) }
