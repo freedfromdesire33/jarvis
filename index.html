@@ -144,7 +144,7 @@ async function sync(announce) {
     const calendars = (await api(CAL + "/users/me/calendarList")).items.filter(c => c.selected || c.primary);
     const found = await Promise.all(calendars.map(c => api(`${CAL}/calendars/${encodeURIComponent(c.id)}/events?${query}`).then(d => d.items.map(e => ({ ...e, cal: c.id }))).catch(() => [])));
     const when = x => new Date(x.dateTime || x.date + "T00:00:00");
-    events = found.flat().filter(e => e.start).map(e => ({ title: e.summary || "Busy", start: when(e.start), end: when(e.end), allDay: !e.start.dateTime })).sort((a, b) => a.start - b.start);
+    events = found.flat().filter(e => e.start).map(e => ({ id: e.id, cal: e.cal,title: e.summary || "Busy", start: when(e.start), end: when(e.end), allDay: !e.start.dateTime })).sort((a, b) => a.start - b.start);
     gtasks = (await api(TASKS + "?showCompleted=false&maxResults=100")).items || [];
     showEvents(); showTasks(); status();
     if (announce) say("Google is connected.");
