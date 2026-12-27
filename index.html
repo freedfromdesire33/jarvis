@@ -142,7 +142,7 @@ async function sync(announce) {
     const end = new Date(start); end.setDate(end.getDate() + 8);
     const query = new URLSearchParams({ timeMin: start.toISOString(), timeMax: end.toISOString(), singleEvents: "true", orderBy: "startTime", maxResults: "100" });
     const calendars = (await api(CAL + "/users/me/calendarList")).items.filter(c => c.selected || c.primary);
-    const found = await Promise.all(calendars.map(c => api(`${CAL}/calendars/${encodeURIComponent(c.id)}/events?${query}`).then(d => d.items).catch(() => [])));
+    const found = await Promise.all(calendars.map(c => api(`${CAL}/calendars/${encodeURIComponent(c.id)}/events?${query}`).then(d => d.items.map(e => ({ ...e, cal: c.id }))).catch(() => [])));
     const when = x => new Date(x.dateTime || x.date + "T00:00:00");
     events = found.flat().filter(e => e.start).map(e => ({ title: e.summary || "Busy", start: when(e.start), end: when(e.end), allDay: !e.start.dateTime })).sort((a, b) => a.start - b.start);
     gtasks = (await api(TASKS + "?showCompleted=false&maxResults=100")).items || [];
