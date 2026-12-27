@@ -221,7 +221,7 @@ function briefing() {
     !token ? "Google is not connected." : onToday().length ? `Today you have: ${onToday().map(e => e.title + (e.allDay ? "" : " at " + clock(e.start))).join(", ")}.` : "Nothing is on your calendar today.",
     token && later().length && `Next up: ${later()[0].title} on ${later()[0].start.toLocaleDateString("en-GB", { weekday: "long" })}.`,
     $("wake").value && `Your wake up time is ${$("wake").value}.`,
-    $("bed").value && `Your bedtime is ${$("bed").value}.`].filter(Boolean).join(" "));
+    $("bed").value && `Your bedtime is ${$("bed").value}.`, new Date().getHours() < 12 && "Is there anything you would like to add to your schedule today, miss?"].filter(Boolean).join(" "));
 }
 async function ask(q) {
   const key = load("key");
