@@ -317,7 +317,7 @@ function startTimer(total, name) {
   stopTimer();
   const ticks = Array.from({ length: 90 }, (_, i) => `<line y1="-158" y2="${i % 5 ? -148 : -142}" transform="rotate(${i * 4})"/>`).join("");
   const box = document.createElement("div");
-  box.style.cssText = "position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#020713ee";
+    box.style.cssText = "display:flex;flex-direction:column;align-items:center;margin-top:16px";
   box.innerHTML = `<style>.tm{width:min(88vw,70vh);fill:none;stroke:#4fd8ff;filter:drop-shadow(0 0 6px #4fd8ff)}.tm g{animation:spin linear infinite}.tm text{fill:#9fe9ff;stroke:none;text-anchor:middle;font-family:Orbitron,system-ui;letter-spacing:.12em}</style>
   <svg class="tm" viewBox="-180 -180 360 360">
     <g style="animation-duration:40s"><circle r="173" stroke-width="1" stroke-dasharray="2 8"/><circle r="166" stroke-width="3" stroke-dasharray="120 80 30 80" stroke="#1b6dff"/></g>
