@@ -331,7 +331,7 @@ function startTimer(total, name) {
     <text class="left" y="10" font-size="34" font-weight="800"></text>
     <text class="label" y="40" font-size="11"></text>
     <text class="pct" y="-34" font-size="11"></text>
-  </svg><div><button class="stop">Cancel timer</button><button class="mini">Minimize</button></div>`;
+  </svg><div><button class="stop">Cancel timer</button><button class="mini" hidden>Minimize</button></div>`;
     $("memory").parentElement.append(box);
   const full = box.style.cssText, svg = box.querySelector(".tm");
   box.querySelector(".stop").onclick = stopTimer;
