@@ -300,7 +300,68 @@ If her message contains a new lasting fact about her or her household, add a fin
     say(text || "Noted.");
   } catch (e) { ai = "Unreachable"; status(); say("AI problem: " + e.name + ". " + e.message) }
 }
-function handle(q) {
+let timer = null;
+const NUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, "forty five": 45, fifty: 50, sixty: 60, ninety: 90 };
+function stopTimer() { if (!timer) return; clearInterval(timer.loop); timer.box.remove(); timer = null }
+function timerCommand(q) {
+  if (/\b(cancel|stop|delete|end)\b/i.test(q)) { if (!timer) return say("There is no timer running, miss."); stopTimer(); return say("Timer cancelled, miss.") }
+  const text = q.toLowerCase().replace(/-/g, " ").replace(/half an hour/g, "30 minutes").replace(/half a minute/g, "30 seconds");
+  let secs = 0;
+  for (const m of text.matchAll(/(\d+|forty five|[a-z]+) ?(hour|minute|second)/g)) secs += (+m[1] || NUM[m[1]] || 0) * { hour: 3600, minute: 60, second: 1 }[m[2]];
+  if (!secs) return say("For how long, miss? Say, set a timer for ten minutes.");
+  const found = text.match(/for (?:the |my )?([a-z ]+?)[.!?]?$/), name = found && !/hour|minute|second/.test(found[1]) ? found[1] : "countdown";
+  startTimer(secs, name);
+  say(`Timer running, miss.`);
+}
+function startTimer(total, name) {
+  stopTimer();
+  const ticks = Array.from({ length: 90 }, (_, i) => `<line y1="-158" y2="${i % 5 ? -148 : -142}" transform="rotate(${i * 4})"/>`).join("");
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#020713ee";
+  box.innerHTML = `<style>.tm{width:min(88vw,70vh);fill:none;stroke:#4fd8ff;filter:drop-shadow(0 0 6px #4fd8ff)}.tm g{animation:spin linear infinite}.tm text{fill:#9fe9ff;stroke:none;text-anchor:middle;font-family:Orbitron,system-ui;letter-spacing:.12em}</style>
+  <svg class="tm" viewBox="-180 -180 360 360">
+    <g style="animation-duration:40s"><circle r="173" stroke-width="1" stroke-dasharray="2 8"/><circle r="166" stroke-width="3" stroke-dasharray="120 80 30 80" stroke="#1b6dff"/></g>
+    <g style="animation:none" class="ticks">${ticks}</g>
+    <circle r="128" stroke-width="16" opacity=".12"/>
+    <circle class="bar" r="128" stroke-width="16" pathLength="1000" stroke-dasharray="1000" transform="rotate(-90)"/>
+    <g style="animation-duration:12s;animation-direction:reverse"><circle r="108" stroke-width="5" stroke-dasharray="4 7" opacity=".6"/></g>
+    <g style="animation-duration:8s"><circle r="96" stroke-width="2" stroke-dasharray="90 40 10 40"/></g>
+    <circle r="86" stroke-width=".7" opacity=".5"/>
+    <circle class="dot" r="9" fill="#dff8ff" stroke="none"/>
+    <text class="left" y="10" font-size="34" font-weight="800"></text>
+    <text class="label" y="40" font-size="11"></text>
+    <text class="pct" y="-34" font-size="11"></text>
+  </svg><div><button class="stop">Cancel timer</button><button class="mini">Minimize</button></div>`;
+  document.body.append(box);
+  const full = box.style.cssText, svg = box.querySelector(".tm");
+  box.querySelector(".stop").onclick = stopTimer;
+  box.querySelector(".mini").onclick = e => {
+    const small = e.target.textContent === "Minimize";
+    box.style.cssText = small ? "position:fixed;left:8px;bottom:8px;z-index:9;display:flex;flex-direction:column;align-items:center;background:#020713ee" : full;
+    svg.style.width = small ? "170px" : "";
+    e.target.textContent = small ? "Expand" : "Minimize";
+  };
+  box.querySelector(".label").textContent = name.toUpperCase();
+  const end = Date.now() + total * 1000, q = s => box.querySelector(s), pad = n => String(n).padStart(2, "0");
+  const draw = () => {
+    const left = Math.max(0, (end - Date.now()) / 1000), f = left / total, s = Math.ceil(left), a = f * 2 * Math.PI;
+    q(".left").textContent = (s >= 3600 ? Math.floor(s / 3600) + ":" : "") + pad(Math.floor(s / 60) % 60) + ":" + pad(s % 60);
+    q(".pct").textContent = Math.round(f * 100) + "%";
+    q(".bar").style.strokeDashoffset = 1000 * (1 - f);
+    q(".dot").setAttribute("cx", 128 * Math.sin(a)); q(".dot").setAttribute("cy", -128 * Math.cos(a));
+    box.querySelectorAll(".ticks line").forEach((l, i) => l.style.opacity = i / 90 < f ? 1 : .15);
+    if (s <= 10) q(".tm").style.stroke = "#ffb020";
+    if (!left) {
+      clearInterval(timer.loop);
+      q(".label").textContent = "COMPLETE";
+      q(".stop").textContent = "Dismiss";
+      say(`Time is up, miss. The ${name} timer is done. I suggest you act like it.`);
+    }
+  };
+  timer = { box, loop: setInterval(draw, 100) };
+  draw();
+}
+  function handle(q) {
     if (pending) { const no = /\b(cancel|no|don't|stop)\b/i.test(q), yes = /\b(confirm|yes|go ahead)\b/i.test(q); if (!yes && !no) return say("Please say confirm or cancel, miss."); const p = pending; pending = null; return p(yes && !no) }
     const study = q.trim().match(/^(?:(?:can|could) you |please )?(?:add|put) (.+?) (?:to|on) (?:my |the )?stud(?:y|ying)(?: list)?[.!?]?$/i); if (study) return addToList("Studying", "studying", study[1]);
     const shop = q.trim().match(/^(?:(?:can|could) you |please )?(?:add|put) (.+?) (?:to|on) (?:my |the )(?:shopping|grocery|acquisition)(?: list| queue)?[.!?]?$/i) || q.trim().match(/^we(?:['’]re| are) out of (.+?)[.!?]?$/i); if (shop) return addToList("Acquisition Queue", "shopping", shop[1]);
