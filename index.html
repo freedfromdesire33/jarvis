@@ -366,7 +366,8 @@ function startTimer(total, name) {
     const study = q.trim().match(/^(?:(?:can|could) you |please )?(?:add|put) (.+?) (?:to|on) (?:my |the )?stud(?:y|ying)(?: list)?[.!?]?$/i); if (study) return addToList("Studying", "studying", study[1]);
     const shop = q.trim().match(/^(?:(?:can|could) you |please )?(?:add|put) (.+?) (?:to|on) (?:my |the )(?:shopping|grocery|acquisition)(?: list| queue)?[.!?]?$/i) || q.trim().match(/^we(?:['’]re| are) out of (.+?)[.!?]?$/i); if (shop) return addToList("Acquisition Queue", "shopping", shop[1]);
      const jot = q.trim().match(/(?:add|put) (.+?) (?:to|on|in|into) (?:my |the )?(?:r\.? ?[dt]\.? ?c\.?|our dc)(?: list| notes| section)?[.!?]?$|(?:^note(?: that| to self[:,]?)?|make a note(?: that)?) (.+?)[.!?]?$/i); if (jot) return addToList("RDC", "rdc", jot[1] || jot[2]);
-  const add = q.trim().match(/^add (.+?)[.!]?$/i);
+    if (/\btimer\b/i.test(q)) return timerCommand(q);
+    const add = q.trim().match(/^add (.+?)[.!]?$/i);
     if (add && !/calendar|schedule|appointment|\d/i.test(add[1])) return addTask(add[1]);
     const mem = q.trim().match(/^(?:(?:can|could) you |please )?(?:remember|memori[sz]e)(?: that)? (.+)/i); if (mem) { memory.push(mem[1]); list("memory", memory, "memory", "Forget"); status(); return say("Committed to memory, miss: " + mem[1]) }
   if (/de-?brief|briefing/i.test(q)) return briefing();
