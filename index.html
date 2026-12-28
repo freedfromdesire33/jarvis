@@ -147,7 +147,7 @@ async function sync(announce) {
     events = found.flat().filter(e => e.start).map(e => ({ id: e.id, cal: e.cal,title: e.summary || "Busy", start: when(e.start), end: when(e.end), allDay: !e.start.dateTime })).sort((a, b) => a.start - b.start);
     gtasks = (await api(TASKS + "?showCompleted=false&maxResults=100")).items || [];
     showEvents(); showTasks(); status();
-    if (announce) say("Access confirmed. Busy day ahead Miss, - let me know how to assist.");
+    if (announce) say("Access confirmed. Busy day ahead, Miss. - let me know how to assist.");
   } catch (e) { say("Google problem: " + e.message) }
 }
 const clock = d => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
