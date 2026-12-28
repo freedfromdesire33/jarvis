@@ -301,7 +301,7 @@ If her message contains a new lasting fact about her or her household, add a fin
 function handle(q) {
     if (pending) { const no = /\b(cancel|no|don't|stop)\b/i.test(q), yes = /\b(confirm|yes|go ahead)\b/i.test(q); if (!yes && !no) return say("Please say confirm or cancel, miss."); const p = pending; pending = null; return p(yes && !no) }
     const study = q.trim().match(/^(?:(?:can|could) you |please )?(?:add|put) (.+?) (?:to|on) (?:my |the )?stud(?:y|ying)(?: list)?[.!?]?$/i); if (study) return addToList("Studying", "studying", study[1]);
-    const shop = q.trim().match(/^(?:(?:can|could) you |please )?(?:add|put) (.+?) (?:to|on) (?:my |the )?(?:shopping|grocery)(?: list)?[.!?]?$/i) || q.trim().match(/^we(?:['’]re| are) out of (.+?)[.!?]?$/i); if (shop) return addToList("Acquisition Queue", "shopping", shop[1]);
+    const shop = q.trim().match(/^(?:(?:can|could) you |please )?(?:add|put) (.+?) (?:to|on) (?:my |the )(?:shopping|grocery|acquisition)(?: list| queue)?[.!?]?$/i) || q.trim().match(/^we(?:['’]re| are) out of (.+?)[.!?]?$/i); if (shop) return addToList("Acquisition Queue", "shopping", shop[1]);
   const add = q.trim().match(/^add (.+?)[.!]?$/i);
     if (add && !/calendar|schedule|appointment|\d/i.test(add[1])) return addTask(add[1]);
     const mem = q.trim().match(/^(?:(?:can|could) you |please )?(?:remember|memori[sz]e)(?: that)? (.+)/i); if (mem) { memory.push(mem[1]); list("memory", memory, "memory", "Forget"); status(); return say("Committed to memory, miss: " + mem[1]) }
